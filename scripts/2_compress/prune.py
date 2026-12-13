@@ -94,6 +94,13 @@ def parse_opt():
         help="layers whose output is split in two (C3k2/C2PSA cv1): round each half to K (half) or only the total (total)",
     )
     parser.add_argument(
+        "--criterion",
+        choices=["gamma", "l1"],
+        default="gamma",
+        help="channel score: |BN gamma| with a global threshold (Network Slimming) or the L1 norm of the conv filter "
+        "with the same ratio in every layer (Li et al. 2017); l1 also turns off the beta compensation",
+    )
+    parser.add_argument(
         "--prune-head",
         action="store_true",
         help="also prune the Detect head; off by default because one2one_cv2/cv3 (the inference branch) are built as "
@@ -177,10 +184,16 @@ def main(opt):
     print(f"Prune ratio {colorstr(f'{prune_ratio:.3f}')}, gamma threshold {colorstr(f'{thre:.4f}')}, "
           f"floor max({opt.min_keep}, {opt.min_keep_frac:.0%}) channels per layer")  # fmt: skip
 
+    l1 = opt.criterion == "l1"
+
+    def n_keep(g, floor):
+        # gamma: channels above the global threshold; l1: the same fraction (1 - ratio) of every layer
+        return max(math.ceil((1 - prune_ratio) * g.numel()) if l1 else int(g.ge(thre).sum().item()), floor)
+
     def layer_mask(name, gamma):
         g = gamma.abs()
         floor = min(g.numel(), max(opt.min_keep, math.ceil(opt.min_keep_frac * g.numel())))
-        keep = max(int(g.ge(thre).sum().item()), floor)
+        keep = n_keep(g, floor)
         if opt.round_to > 0 and opt.round_mode == "half" and name in chunk_bn_list and g.numel() % 2 == 0:
             # Chunked layer (C3k2/C2PSA cv1): its output is split into two halves that take different paths, so each half
             # is rounded to K on its own. Rounding only the total leaves e.g. 25 + 39 channels: the split falls inside an
@@ -190,7 +203,7 @@ def main(opt):
             for lo in (0, h):
                 gh = g[lo:lo + h]
                 fl = min(h, max(opt.min_keep, math.ceil(opt.min_keep_frac * h)))
-                kh = max(int(gh.ge(thre).sum().item()), fl)
+                kh = n_keep(gh, fl)
                 kh = min(math.ceil(kh / opt.round_to) * opt.round_to, h)
                 mask[lo + gh.topk(kh).indices] = 1.0
             return mask
@@ -220,7 +233,10 @@ def main(opt):
             remaining = origin
             mask = torch.ones(origin)
             if name not in ignore_bn_set:
-                mask = layer_mask(name, module.weight.data.cpu())
+                score = module.weight.data.cpu()
+                if l1:  # L1 norm of each output filter of the conv this BN follows
+                    score = dict(model.model.named_modules())[name[:-2] + "conv"].weight.data.abs().sum(dim=(1, 2, 3)).cpu()
+                mask = layer_mask(name, score)
                 remaining = int(mask.sum().item())
             maskbndict[name] = mask
             print(f"|\t{name:<25}{'|':<10}{origin:<20}{'|':<10}{remaining:<20}|")
@@ -298,7 +314,7 @@ def main(opt):
 
     def _compensation(module_org, curr_bn, out_mask):
         """Contribution of the removed (constant) inputs to each kept output channel (ignores zero-padding borders)."""
-        const = _build_in_const(curr_bn, module_org.weight.shape[1])
+        const = None if l1 else _build_in_const(curr_bn, module_org.weight.shape[1])
         if const is None or not const.any():
             return None
         w = module_org.weight.data.float().sum(dim=(2, 3))  # (out, in)
