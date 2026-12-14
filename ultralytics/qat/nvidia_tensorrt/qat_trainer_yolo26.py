@@ -8,7 +8,7 @@ lr0 by 100. Quantizers inside the attention blocks (C2PSA, C3k2 attention) and t
 
 Pipeline position: pruned + recovered checkpoint -> QAT (this trainer) -> qdq_ties -> Q/DQ ONNX -> TensorRT engine.
 
-    model.train(trainer=QATTrainerYolo26, data=..., epochs=20, calib_batches=256)   # see scripts/3_quantize/qat.py
+    model.train(trainer=QATTrainerYolo26, data=..., epochs=20, calib_batches=256)   # see tools/quantize/qat.py
 
 Needs CUDA and NVIDIA ``pytorch-quantization``.
 

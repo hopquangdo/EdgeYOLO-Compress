@@ -1,164 +1,118 @@
 <div align="center">
 
-# PPE-YOLO26-Edge
+# EdgeYOLO-Compress
 
-**Model Compression and Multi-Stream Inference for Real-Time PPE Detection on Edge Devices**
+**Search, distill, prune and quantize YOLO detectors for real-time inference on edge devices**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
-![Model](https://img.shields.io/badge/model-YOLO26n-orange)
+![Model](https://img.shields.io/badge/model-YOLO26-orange)
 ![Edge](https://img.shields.io/badge/edge-Jetson%20Orin%20Nano-76B900)
-[![Paper](https://img.shields.io/badge/CIB%202026-10.7771%2F3067--4883.2206-informational)](https://doi.org/10.7771/3067-4883.2206)
+![TensorRT](https://img.shields.io/badge/TensorRT-INT8-76B900)
 
-[Highlights](#highlights) •
-[Results](#main-results) •
+[Pipeline](#pipeline) •
+[Projects](#projects) •
 [Installation](#installation) •
-[Reproduce](#reproduce) •
+[Quick start](#quick-start) •
+[Structure](#repository-structure) •
 [Citation](#citation)
 
 </div>
 
 ---
 
-## Highlights
+EdgeYOLO-Compress is a fork of [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) that adds a complete compression pipeline for edge deployment. The pipeline does not depend on any dataset: each application lives in its own folder under [`projects/`](projects/) and reuses the same tools.
 
-- **SHO hyperparameter search.** A Sea-Horse Optimizer (Zhao et al., 2023) tunes YOLO26 training hyperparameters. It ships as `ultralytics/engine/sho/`, an alternative to the built-in evolutionary tuner.
-- **Distill → sparsify → prune → recover → QAT.** The proposed model removes **43.0 % of parameters** and **22.8 % of GFLOPs** from YOLO26n-SHO and keeps **94 % of its mAP50** (0.601 vs 0.639 on the test set).
-- **INT8 TensorRT on the edge.** It runs at **7.90 ms** per frame at batch 1, which is **2.0× faster than FP32** and 6.4 % faster than FP16 of the uncompressed model.
-- **Multi-stream inference.** A DeepStream pipeline delivers **121.0 FPS** with one camera and **17.9 FPS per camera** with eight cameras, above the 15 FPS real-time target.
-
-## Overview
-
-The task is detecting 9 classes of personal protective equipment on construction sites: `person`, `helmet`, `no_helmet`, `vest`, `no_vest`, `gloves`, `no_gloves`, `boots`, `no_boots`. The data is pooled from one baseline source and four client sources.
+## Pipeline
 
 <p align="center">
   <img src="assets/readme/pipeline.png" width="100%" alt="Compression pipeline">
-  <br>
-  <em>Compression pipeline: (a) two branches, (b) BatchNorm sparsity training, (c) global channel pruning, (d) accuracy recovery, (e) quantization and deployment.</em>
 </p>
 
-## Main Results
+| Step | What it does | Tool |
+|---|---|---|
+| 1. Hyperparameter search | Sea-Horse Optimizer (SHO) tunes training hyperparameters, an alternative to the built-in evolutionary tuner | [`tools/search/`](tools/search/) |
+| 2. Distillation | CrossKD + PKD from a larger teacher, usable before or after pruning | [`tools/compress/distill.py`](tools/compress/distill.py) |
+| 3. Sparsity training | L1 penalty on BatchNorm scale and shift | [`tools/compress/train_sparsity.py`](tools/compress/train_sparsity.py) |
+| 4. Channel pruning | Global threshold, channel counts rounded to a hardware-friendly multiple | [`tools/compress/prune.py`](tools/compress/prune.py) |
+| 5. Recovery | Fine-tuning or distillation of the pruned model | [`tools/compress/`](tools/compress/) |
+| 6. INT8 quantization | QAT or PTQ with NVIDIA `pytorch-quantization`, scale ties, Q/DQ ONNX export | [`tools/quantize/`](tools/quantize/) |
+| 7. Evaluation | mAP on several test subsets, confidence threshold selection | [`tools/eval/`](tools/eval/) |
+| 8. Deployment | TensorRT engine build, latency benchmark, DeepStream multi-stream pipeline | [`tools/deploy/`](tools/deploy/) |
 
-Test-set accuracy. Latency and FPS at batch 1, 960 px, on edge hardware (emulated). Baseline is YOLO26n trained with the default hyperparameters, run as an FP32 TensorRT engine. Ours is the same architecture with tuned hyperparameters, distillation, QAT to INT8 and Q/DQ graph optimization, so parameters and GFLOPs are unchanged.
+The method behind each step is described in [`docs/method/`](docs/method/).
 
-| Model | mAP50 | mAP50-95 | Engine (MB) | Latency (ms) | FPS |
-|---|---:|---:|---:|---:|---:|
-| **Baseline** | 0.622 | 0.362 | 16.1 | 16.34 | 61.2 |
-| **Ours** | 0.643 | 0.385 | 11.3 | 6.86 | 145.9 |
-| Change | +3.4 % | +6.4 % | −29.8 % | **−58.0 %** | **+138.4 %** |
+## Projects
+
+| Project | Task | Highlights | Details |
+|---|---|---|---|
+| **PPE detection** | 9 classes of protective equipment on construction sites | YOLO26n INT8: **2.4× faster** than FP32 (16.34 → 6.86 ms, 61 → 146 FPS); 17.9 FPS per camera with 8 cameras | [`projects/ppe/`](projects/ppe/) |
+| **Waste sorting** | 3 classes of recyclable waste | Same pipeline on Kaggle notebooks | [`projects/waste/`](projects/waste/) |
+| **On-device LLM** | Small language models at several quantization levels | Accuracy versus model size | [`projects/llm/`](projects/llm/) |
+
+To add your own dataset, see [`projects/README.md`](projects/README.md#adding-a-project).
 
 ## Installation
 
 ```bash
-git clone https://github.com/hopquangdo/PPE-YOLO26-Edge.git
-cd PPE-YOLO26-Edge
+git clone https://github.com/hopquangdo/EdgeYOLO-Compress.git
+cd EdgeYOLO-Compress
 uv sync            # or: pip install -e .
 ```
 
-QAT, PTQ and the Q/DQ ONNX export also need CUDA and NVIDIA `pytorch-quantization`.
+QAT, PTQ and the Q/DQ ONNX export also need CUDA and NVIDIA `pytorch-quantization`. Building and running engines needs TensorRT.
 
-## Dataset
+## Quick start
 
-`dataset/ppe-all.yaml` pools all sources with unified class ids. The `dataset/eval-*.yaml` files define the per-source evaluation subsets. The dataset is versioned with DVC on DagsHub.
-
-## Reproduce
-
-Run every script from the repository root. The exact commands used for the thesis are in `scripts/run/*.sh`.
-
-### 1. SHO hyperparameter search
+Run every command from the repository root. Replace `data.yaml` with any dataset in Ultralytics format.
 
 ```bash
-python scripts/1_sho/experiment.py --model weights/yolo26n.pt \
-    --data dataset/ppe9/ppe-all.yaml --space optim --optimizer AdamW
+# 1. hyperparameter search
+python tools/search/experiment.py --model yolo26n.pt --data data.yaml --space optim --optimizer AdamW
+
+# 2. sparsity training, then pruning
+python tools/compress/train_sparsity.py --weights best.pt --data data.yaml --epochs 200 --sr 5e-3
+python tools/compress/prune.py --weights <sparsity>/weights/last.pt --model-size n --prune-ratio 0.5 --save-dir <prune>
+
+# 3. recovery by distillation from a larger teacher
+python tools/compress/distill.py --teacher teacher.pt --student-checkpoint <prune>/yolo26_pruned.pt --data data.yaml --epochs 100
+
+# 4. INT8 QAT and Q/DQ ONNX export
+python tools/quantize/qat.py --checkpoint <recovered>/weights/best.pt --data data.yaml --epochs 20 \
+    --calib-method histogram --calib-amax mse
+python tools/quantize/tie_qat_scales.py --checkpoint <qat>/weights/best.pt --out-onnx model_int8.onnx
+
+# 5. evaluation (add --no-fuse for QAT and PTQ checkpoints)
+python tools/eval/eval_sets.py --name int8 --model <qat>/weights/best.pt --eval test=data.yaml --no-fuse
+
+# 6. TensorRT engine and latency
+python tools/deploy/build_engine.py --onnx model_int8.onnx
+python tools/deploy/bench_engine.py runs/deploy/engines/model_int8.engine --batches 1 8
 ```
 
-### 2. Sparsity training
-
-```bash
-python scripts/2_compress/train_sparsity.py --weights <yolo26n_sho>.pt \
-    --data dataset/ppe9/ppe-all.yaml --epochs 200 --imgsz 960 --sr 5e-3
-```
-
-Branch B starts from the YOLO26n-SHO checkpoint distilled from YOLO26s-SHO. Branch A starts from YOLO26n-SHO directly.
-
-### 3. Channel pruning
-
-```bash
-python scripts/2_compress/prune.py --weights <sparsity>/weights/last.pt \
-    --model-size n --prune-ratio 0.5 --save-dir <prune>
-```
-
-### 4. Recovery
-
-Recover by distillation (CrossKD + PKD + two-branch agreement weight, thesis hyperparameters built in; also distills the full YOLO26n when the student is `yolo26n.pt`):
-
-```bash
-python scripts/run/run_distill.py <yolo26s_sho>.pt <prune>/yolo26_pruned.pt --seeds 0
-```
-
-Or recover by fine-tuning:
-
-```bash
-python scripts/2_compress/finetune.py --weights <prune>/yolo26_pruned.pt \
-    --data dataset/ppe9/ppe-all.yaml --epochs 100 --lr0 3e-4 --patience 30 --imgsz 960
-```
-
-### 5. INT8 quantization
-
-QAT:
-
-```bash
-python scripts/3_quantize/qat.py --checkpoint <recovered>/weights/best.pt \
-    --data dataset/ppe9/ppe-all.yaml --epochs 20 --lr0 1e-2 --lrf 0.1 \
-    --calib-method histogram --calib-amax mse --imgsz 960
-```
-
-PTQ baseline:
-
-```bash
-python scripts/3_quantize/ptq.py --checkpoint <recovered>/weights/best.pt --name <name> --project <dir>
-```
-
-Export to ONNX with Q/DQ nodes for TensorRT:
-
-```bash
-python scripts/3_quantize/export_qat_onnx.py --checkpoint <qat>/weights/best.pt --imgsz 960
-```
-
-### 6. Evaluation
-
-Add `--no-fuse` for QAT and PTQ checkpoints.
-
-```bash
-python scripts/4_eval/eval_sets.py --name <name> --model <weights>.pt --imgsz 960
-```
-
-### 7. Figures and error analysis
-
-```bash
-python scripts/5_report/analysis/anal.py
-```
-
-## Deployment
-
-The edge node runs the INT8 engine in a DeepStream multi-stream pipeline. The cloud service hosts the monitoring dashboard and the Q&A agent. Both are in [`app/`](app/), with run guides in [`app/README.md`](app/README.md).
+Each tool prints its full options with `--help`. The exact commands used in each project are in that project's folder.
 
 ## Repository Structure
 
 ```
-├── ultralytics/            # Ultralytics fork, with SHO in engine/sho/
-├── scripts/                # 1_sho → 2_compress → 3_quantize → 4_eval → 5_report, run/ for server jobs
-├── notebooks/              # orchestration notebooks
-├── app/                    # edge (DeepStream) + cloud services
-├── dataset/                # dataset configs
-├── tests/
-└── archive/                # superseded experiments and scripts
+├── ultralytics/     # Ultralytics fork: SHO in engine/sho/, QAT in qat/, distillation trainer
+├── tools/           # dataset-independent CLI: search, compress, quantize, eval, deploy
+├── projects/        # one folder per application: notebooks, run scripts, results
+│   ├── ppe/
+│   ├── waste/
+│   └── llm/
+├── docs/method/     # method notes for each pipeline step
+├── app/             # edge (DeepStream) and cloud services, git submodule
+├── data/            # DVC pointers to datasets
+├── assets/          # figures used in READMEs
+└── tests/
 ```
 
 ## Citation
 
-```bibtex
+If you use this repository, please cite:
 
+```bibtex
 @inproceedings{luong2026edge,
   author    = {Luong, Tam Thanh and Do, Hop Quang and Nguyen, Anh Tien and Trinh, Khanh Bao and
                Trieu, Dat Quoc and Hoang, Giang Minh and Hoang, Thang Nam},

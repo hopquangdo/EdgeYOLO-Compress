@@ -1,6 +1,6 @@
 """Phương pháp chưng cất của dự án ("bản B"): CrossKD + PKD + trọng số đồng thuận hai nhánh o2m/o2o (B2).
 
-Dùng qua ``DistillTrainer`` (ultralytics/models/yolo/detect/distill_trainer.py) hoặc ``scripts/2_compress/distill.py``.
+Dùng qua ``DistillTrainer`` (ultralytics/models/yolo/detect/distill_trainer.py) hoặc ``tools/compress/distill.py``.
 
     L = L_det + dis · B · [ w_feat · Σ_P PKD(Proj_P(F_s^P), F_t^P)
                             + Σ_br ( Σ w·QFL(ẑ, σ(z_t)) / (Σw·C) + w_reg · Σ w·|d̂ − d_t| / (Σw·4) ) ]

@@ -24,8 +24,8 @@ The search minimizes `f(x) = 1 − mAP50-95` on the validation split, where `x` 
 |---|---|
 | `ultralytics/engine/sho/sho.py` | The algorithm: `sho()`, `initialization()`, `levy()`. Pure NumPy, independent of YOLO. |
 | `ultralytics/engine/sho/objective.py` | `build_yolo_objective()`: decodes a position into `train()` overrides and returns `1 − mAP50-95`. |
-| `scripts/1_sho/search.py` | Minimal CLI search over the full 18-parameter space. |
-| `scripts/1_sho/experiment.py` | Full experiment used in the thesis: search, then full training of SHO and default configurations, then evaluation. |
+| `tools/search/search.py` | Minimal CLI search over the full 18-parameter space. |
+| `tools/search/experiment.py` | Full experiment used in the thesis: search, then full training of SHO and default configurations, then evaluation. |
 | `tests/test_sho.py` | Unit tests on benchmark functions. |
 
 `experiment.py` runs four stages. Each stage is skipped if its output already exists, so a crashed run resumes where it stopped:
@@ -62,7 +62,7 @@ Budget:
 ## Usage
 
 ```bash
-python scripts/1_sho/experiment.py --model weights/yolo26n.pt --data dataset/ppe9/ppe-all.yaml \
+python tools/search/experiment.py --model weights/yolo26n.pt --data dataset/ppe9/ppe-all.yaml \
     --space optim --optimizer AdamW --pop 10 --gmax 5 --parallel 2 \
     --proxy-epochs 10 --proxy-imgsz 640 --proxy-batch 32 --proxy-close-mosaic 2 --out runs/sho-n
 ```

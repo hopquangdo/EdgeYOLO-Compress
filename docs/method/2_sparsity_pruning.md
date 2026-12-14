@@ -33,10 +33,10 @@ Removing a layer's output channels also removes the matching input channels of e
 
 | File | Role |
 |---|---|
-| `scripts/2_compress/train_sparsity.py` | Sparsity training entry point (`--sr` sets λ). |
+| `tools/compress/train_sparsity.py` | Sparsity training entry point (`--sr` sets λ). |
 | `ultralytics/engine/trainer.py` | Adds `λ_e · sign(γ)` to BN gradients, forces SGD, warmup 0, accumulate 1, and AMP off when `sr > 0`. |
-| `scripts/2_compress/prune.py` | Global threshold, channel masks, weight transfer into the pruned model. |
-| `scripts/2_compress/check_prune.py` | Compares source and pruned models layer by layer. |
+| `tools/compress/prune.py` | Global threshold, channel masks, weight transfer into the pruned model. |
+| `tools/compress/check_prune.py` | Compares source and pruned models layer by layer. |
 | `ultralytics/nn/tasks_pruned.py`, `ultralytics/nn/modules/block_pruned.py`, `ultralytics/nn/modules/head_pruned.py` | Pruned versions of the YOLO26 modules, built from per-layer channel counts. |
 | `ultralytics/utils/prune_utils.py` | `build_ignore_bn_set()`: the BatchNorm layers that must not be pruned. |
 | `ultralytics/cfg/models/26/yolo26-pruned.yaml` | Model config for the pruned architecture. |
@@ -57,10 +57,10 @@ The pruned checkpoint stores `maskbndict`, the per-layer BN masks. The trainer s
 ## Usage
 
 ```bash
-python scripts/2_compress/train_sparsity.py --weights <yolo26n_sho>.pt --data dataset/ppe9/ppe-all.yaml \
+python tools/compress/train_sparsity.py --weights <yolo26n_sho>.pt --data dataset/ppe9/ppe-all.yaml \
     --epochs 200 --patience 200 --batch 8 --imgsz 960 --sr 5e-3
 
-python scripts/2_compress/prune.py --weights <sparsity>/weights/last.pt \
+python tools/compress/prune.py --weights <sparsity>/weights/last.pt \
     --model-size n --prune-ratio 0.5 --save-dir <prune>/p50
 ```
 

@@ -26,10 +26,10 @@ TensorRT reads the scales from the Q/DQ nodes and fuses Conv + BN + SiLU into a 
 
 | File | Role |
 |---|---|
-| `scripts/3_quantize/ptq.py` | Inserts quantizers and calibrates. Writes a checkpoint with the same layout as QAT. |
-| `scripts/3_quantize/qat.py` | PTQ followed by QAT fine-tuning. |
-| `scripts/3_quantize/tie_qat_scales.py` | Restores patched quantizers, ties scales, exports a tied checkpoint and ONNX. |
-| `scripts/3_quantize/export_qat_onnx.py` | Exports a QAT checkpoint to ONNX with Q/DQ. |
+| `tools/quantize/ptq.py` | Inserts quantizers and calibrates. Writes a checkpoint with the same layout as QAT. |
+| `tools/quantize/qat.py` | PTQ followed by QAT fine-tuning. |
+| `tools/quantize/tie_qat_scales.py` | Restores patched quantizers, ties scales, exports a tied checkpoint and ONNX. |
+| `tools/quantize/export_qat_onnx.py` | Exports a QAT checkpoint to ONNX with Q/DQ. |
 | `ultralytics/qat/nvidia_tensorrt/qat_trainer_yolo26.py` | QAT trainer: frozen BN, AMP off, SGD. |
 | `ultralytics/qat/nvidia_tensorrt/quant_ops_pruned_yolo26.py` | Quantized forwards of the pruned YOLO26 blocks. |
 
@@ -48,15 +48,15 @@ TensorRT reads the scales from the Q/DQ nodes and fuses Conv + BN + SiLU into a 
 ## Usage
 
 ```bash
-python scripts/3_quantize/qat.py --checkpoint <recovered>/weights/best.pt --data dataset/ppe9/ppe-all.yaml \
+python tools/quantize/qat.py --checkpoint <recovered>/weights/best.pt --data dataset/ppe9/ppe-all.yaml \
     --epochs 20 --lr0 1e-2 --lrf 0.1 --calib-method histogram --calib-amax mse \
     --batch 8 --imgsz 960 --device 0
 
-python scripts/3_quantize/ptq.py --checkpoint <recovered>/weights/best.pt --name <name> --project <dir>
+python tools/quantize/ptq.py --checkpoint <recovered>/weights/best.pt --name <name> --project <dir>
 
-python scripts/3_quantize/tie_qat_scales.py --checkpoint <qat>/weights/best.pt --out-ckpt tied.pt --out-onnx tied.onnx
+python tools/quantize/tie_qat_scales.py --checkpoint <qat>/weights/best.pt --out-ckpt tied.pt --out-onnx tied.onnx
 
-python scripts/4_eval/eval_sets.py --name <name> --model <qat>/weights/best.pt --no-fuse --imgsz 960
+python tools/eval/eval_sets.py --name <name> --model <qat>/weights/best.pt --no-fuse --imgsz 960
 ```
 
 QAT and PTQ need CUDA and NVIDIA `pytorch-quantization`.

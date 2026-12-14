@@ -10,7 +10,7 @@ the largest ``_amax`` (the calibrated range of [2]) in it. Pipeline position: QA
 ``apply_scale_ties`` (this module) -> Q/DQ ONNX -> TensorRT engine.
 
     from ultralytics.qat.nvidia_tensorrt.qdq_ties import apply_scale_ties
-    n_groups = apply_scale_ties(model, imgsz=960)   # called by scripts/3_quantize/tie_qat_scales.py
+    n_groups = apply_scale_ties(model, imgsz=960)   # called by tools/quantize/tie_qat_scales.py
 
 Needs CUDA and NVIDIA ``pytorch-quantization``.
 

@@ -1,0 +1,153 @@
+> Part of [EdgeYOLO-Compress](../../README.md). Commands run from the repository root.
+
+<div align="center">
+
+# PPE detection on edge devices
+
+**Model Compression and Multi-Stream Inference for Real-Time PPE Detection on Edge Devices**
+
+[![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](../../LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![Model](https://img.shields.io/badge/model-YOLO26n-orange)
+![Edge](https://img.shields.io/badge/edge-Jetson%20Orin%20Nano-76B900)
+
+[Highlights](#highlights) •
+[Results](#main-results) •
+[Installation](#installation) •
+[Reproduce](#reproduce) •
+[Citation](#citation)
+
+</div>
+
+---
+
+## Highlights
+
+- **SHO hyperparameter search.** A Sea-Horse Optimizer (Zhao et al., 2023) tunes YOLO26 training hyperparameters. It ships as `ultralytics/engine/sho/`, an alternative to the built-in evolutionary tuner.
+- **Distill → sparsify → prune → recover → QAT.** The proposed model removes **43.0 % of parameters** and **22.8 % of GFLOPs** from YOLO26n-SHO and keeps **94 % of its mAP50** (0.601 vs 0.639 on the test set).
+- **INT8 TensorRT on the edge.** It runs at **7.90 ms** per frame at batch 1, which is **2.0× faster than FP32** and 6.4 % faster than FP16 of the uncompressed model.
+- **Multi-stream inference.** A DeepStream pipeline delivers **121.0 FPS** with one camera and **17.9 FPS per camera** with eight cameras, above the 15 FPS real-time target.
+
+## Overview
+
+The task is detecting 9 classes of personal protective equipment on construction sites: `person`, `helmet`, `no_helmet`, `vest`, `no_vest`, `gloves`, `no_gloves`, `boots`, `no_boots`. The data is pooled from one baseline source and four client sources.
+
+<p align="center">
+  <img src="../../assets/readme/pipeline.png" width="100%" alt="Compression pipeline">
+  <br>
+  <em>Compression pipeline: (a) two branches, (b) BatchNorm sparsity training, (c) global channel pruning, (d) accuracy recovery, (e) quantization and deployment.</em>
+</p>
+
+## Main Results
+
+Test-set accuracy. Latency and FPS at batch 1, 960 px, on edge hardware (emulated). Baseline is YOLO26n trained with the default hyperparameters, run as an FP32 TensorRT engine. Ours is the same architecture with tuned hyperparameters, distillation, QAT to INT8 and Q/DQ graph optimization, so parameters and GFLOPs are unchanged.
+
+| Model | mAP50 | mAP50-95 | Engine (MB) | Latency (ms) | FPS |
+|---|---:|---:|---:|---:|---:|
+| **Baseline** | 0.622 | 0.362 | 16.1 | 16.34 | 61.2 |
+| **Ours** | 0.643 | 0.385 | 11.3 | 6.86 | 145.9 |
+| Change | +3.4 % | +6.4 % | −29.8 % | **−58.0 %** | **+138.4 %** |
+
+## Installation
+
+```bash
+git clone https://github.com/hopquangdo/EdgeYOLO-Compress.git
+cd EdgeYOLO-Compress
+uv sync            # or: pip install -e .
+```
+
+QAT, PTQ and the Q/DQ ONNX export also need CUDA and NVIDIA `pytorch-quantization`.
+
+## Dataset
+
+`dataset/ppe-all.yaml` pools all sources with unified class ids. The `dataset/eval-*.yaml` files define the per-source evaluation subsets. The dataset is versioned with DVC on DagsHub.
+
+## Reproduce
+
+Run every script from the repository root. The exact commands used for the thesis are in `projects/ppe/run/*.sh`.
+
+### 1. SHO hyperparameter search
+
+```bash
+python tools/search/experiment.py --model weights/yolo26n.pt \
+    --data dataset/ppe9/ppe-all.yaml --space optim --optimizer AdamW
+```
+
+### 2. Sparsity training
+
+```bash
+python tools/compress/train_sparsity.py --weights <yolo26n_sho>.pt \
+    --data dataset/ppe9/ppe-all.yaml --epochs 200 --imgsz 960 --sr 5e-3
+```
+
+Branch B starts from the YOLO26n-SHO checkpoint distilled from YOLO26s-SHO. Branch A starts from YOLO26n-SHO directly.
+
+### 3. Channel pruning
+
+```bash
+python tools/compress/prune.py --weights <sparsity>/weights/last.pt \
+    --model-size n --prune-ratio 0.5 --save-dir <prune>
+```
+
+### 4. Recovery
+
+Recover by distillation (CrossKD + PKD + two-branch agreement weight, thesis hyperparameters built in; also distills the full YOLO26n when the student is `yolo26n.pt`):
+
+```bash
+python projects/ppe/run/run_distill.py <yolo26s_sho>.pt <prune>/yolo26_pruned.pt --seeds 0
+```
+
+Or recover by fine-tuning:
+
+```bash
+python tools/compress/finetune.py --weights <prune>/yolo26_pruned.pt \
+    --data dataset/ppe9/ppe-all.yaml --epochs 100 --lr0 3e-4 --patience 30 --imgsz 960
+```
+
+### 5. INT8 quantization
+
+QAT:
+
+```bash
+python tools/quantize/qat.py --checkpoint <recovered>/weights/best.pt \
+    --data dataset/ppe9/ppe-all.yaml --epochs 20 --lr0 1e-2 --lrf 0.1 \
+    --calib-method histogram --calib-amax mse --imgsz 960
+```
+
+PTQ baseline:
+
+```bash
+python tools/quantize/ptq.py --checkpoint <recovered>/weights/best.pt --name <name> --project <dir>
+```
+
+Export to ONNX with Q/DQ nodes for TensorRT:
+
+```bash
+python tools/quantize/export_qat_onnx.py --checkpoint <qat>/weights/best.pt --imgsz 960
+```
+
+### 6. Evaluation
+
+Add `--no-fuse` for QAT and PTQ checkpoints.
+
+```bash
+python tools/eval/eval_sets.py --name <name> --model <weights>.pt --imgsz 960
+```
+
+### 7. Figures and error analysis
+
+```bash
+python projects/ppe/report/analysis/anal.py
+```
+
+## Deployment
+
+The edge node runs the INT8 engine in a DeepStream multi-stream pipeline. The cloud service hosts the monitoring dashboard and the Q&A agent. Both are in [`app/`](../../app/), with run guides in [`app/README.md`](../../app/README.md).
+
+## Citation
+
+See the [repository README](../../README.md#citation).
+
+## Acknowledgements
+
+This work was supervised by Dr. Thang Nam Hoang at Hanoi University of Civil Engineering. It builds on [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and inherits its AGPL-3.0 license.
