@@ -2,7 +2,7 @@
 
 # EdgeYOLO-Compress
 
-**Search, distill, prune and quantize YOLO detectors for real-time inference on edge devices**
+**Efficient YOLO object detection for real-time inference on edge devices**
 
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
