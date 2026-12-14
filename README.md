@@ -11,7 +11,7 @@
 ![TensorRT](https://img.shields.io/badge/TensorRT-INT8-76B900)
 
 [Pipeline](#pipeline) •
-[Projects](#projects) •
+[Results](#results) •
 [Installation](#installation) •
 [Quick start](#quick-start) •
 [Structure](#repository-structure) •
@@ -21,7 +21,7 @@
 
 ---
 
-EdgeYOLO-Compress is a fork of [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) that adds a complete compression pipeline for edge deployment. The pipeline does not depend on any dataset: each application lives in its own folder under [`projects/`](projects/) and reuses the same tools.
+EdgeYOLO-Compress is a fork of [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) that adds a complete compression pipeline for edge deployment. The pipeline does not depend on any dataset: any detection dataset in Ultralytics format goes through the same tools.
 
 ## Pipeline
 
@@ -44,7 +44,7 @@ The method behind each step is described in [`docs/method/`](docs/method/).
 
 ## Results
 
-PPE detection, YOLO26n, test set, TensorRT engines at batch 1 and 960 px. Original is YOLO26n with SHO hyperparameters in FP32. mAP change is relative to Original.
+YOLO26n on the test set, TensorRT engines at batch 1 and 960 px. Original is YOLO26n with SHO hyperparameters in FP32. mAP change is relative to Original.
 
 | Engine | Latency (ms) | FPS | Engine size (MB) | mAP50 change |
 |---|---:|---:|---:|---:|
@@ -53,16 +53,6 @@ PPE detection, YOLO26n, test set, TensorRT engines at batch 1 and 960 px. Origin
 | Gain | **2.4× faster** | **+138 %** | −30 % | |
 
 In the full DeepStream system the INT8 engine sustains 121.0 FPS with one camera and 17.9 FPS per camera with eight cameras, above the 15 FPS real-time target.
-
-## Projects
-
-| Project | Task | Highlights | Details |
-|---|---|---|---|
-| **PPE detection** | 9 classes of protective equipment on construction sites | YOLO26n INT8: **2.4× faster** than FP32 (16.34 → 6.86 ms, 61 → 146 FPS); 17.9 FPS per camera with 8 cameras | [`projects/ppe/`](projects/ppe/) |
-| **Waste sorting** | 3 classes of recyclable waste | Same pipeline on Kaggle notebooks | [`projects/waste/`](projects/waste/) |
-| **On-device LLM** | Small language models at several quantization levels | Accuracy versus model size | [`projects/llm/`](projects/llm/) |
-
-To add your own dataset, see [`projects/README.md`](projects/README.md#adding-a-project).
 
 ## Installation
 
@@ -102,17 +92,14 @@ python tools/deploy/build_engine.py --onnx model_int8.onnx
 python tools/deploy/bench_engine.py runs/deploy/engines/model_int8.engine --batches 1 8
 ```
 
-Each tool prints its full options with `--help`. The exact commands used in each project are in that project's folder.
+Each tool prints its full options with `--help`.
 
 ## Repository Structure
 
 ```
 ├── ultralytics/     # Ultralytics fork: SHO in engine/sho/, QAT in qat/, distillation trainer
 ├── tools/           # dataset-independent CLI: search, compress, quantize, eval, deploy
-├── projects/        # one folder per application: notebooks, run scripts, results
-│   ├── ppe/
-│   ├── waste/
-│   └── llm/
+├── projects/        # experiments that apply the pipeline
 ├── docs/method/     # method notes for each pipeline step
 ├── app/             # edge (DeepStream) and cloud services, git submodule
 ├── data/            # DVC pointers to datasets
