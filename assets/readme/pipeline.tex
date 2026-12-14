@@ -1,0 +1,192 @@
+\documentclass[tikz,border=3pt]{standalone}
+\input{paper_style}
+\usetikzlibrary{decorations.pathmorphing,shapes.misc}
+\tikzset{
+  nd/.style={circle, draw=black!80, fill=oB, inner sep=0pt, minimum size=1.9mm},
+  ndx/.style={circle, draw=black!35, densely dashed, fill=white, inner sep=0pt, minimum size=1.9mm},
+  ed/.style={draw=black!45, line width=0.25pt},
+  panel/.style={draw=black, line width=0.6pt, rounded corners=2pt},
+  stp/.style={draw=black!55, fill=black!4, rounded corners=1.5pt},
+  stt/.style={font=\small\bfseries, anchor=north west, inner sep=2pt},
+  ttl/.style={font=\normalsize\bfseries},
+  sm/.style={font=\footnotesize, align=center},
+  cand/.style={circle, draw=black, fill=oB, inner sep=0pt, minimum size=1.9mm},
+  dad/.style={circle, draw=black, fill=eGB!70, inner sep=0pt, minimum size=1.9mm},
+  mom/.style={circle, draw=black, fill=oO, inner sep=0pt, minimum size=1.9mm},
+  kid/.style={circle, draw=black, fill=oY, inner sep=0pt, minimum size=1.9mm},
+  gone/.style={circle, draw=black!40, fill=white, densely dashed, inner sep=0pt, minimum size=1.9mm},
+  best/.style={star, star points=5, star point ratio=2.3, draw=black, fill=red!75!black, inner sep=0pt, minimum size=3.4mm},
+  mv/.style={->, thick, black!80, shorten >=1.3mm},
+  mcap/.style={font=\footnotesize\bfseries, anchor=north},
+}
+\newcommand{\mang}[2]{%
+  \begin{scope}[shift={#1}]
+    \foreach \i in {1,...,4} \coordinate (a\i) at (-0.55,{(\i-2.5)*0.32});
+    \foreach \i in {1,...,5} \coordinate (b\i) at (0,{(\i-3)*0.32});
+    \foreach \i in {1,...,3} \coordinate (c\i) at (0.55,{(\i-2)*0.32});
+    \foreach \j in {1,...,5}{
+      \edef\cut{0}\foreach \k in {#2}{\ifnum\k=\j\xdef\cut{1}\fi}
+      \ifnum\cut=0
+        \foreach \i in {1,...,4} \draw[ed] (a\i) -- (b\j);
+        \foreach \i in {1,...,3} \draw[ed] (b\j) -- (c\i);
+      \fi}
+    \foreach \i in {1,...,4} \node[nd] at (a\i) {};
+    \foreach \j in {1,...,5}{
+      \edef\cut{0}\foreach \k in {#2}{\ifnum\k=\j\xdef\cut{1}\fi}
+      \ifnum\cut=0 \node[nd] at (b\j) {}; \else \node[ndx] at (b\j) {}; \fi}
+    \foreach \i in {1,...,3} \node[nd] at (c\i) {};
+  \end{scope}}
+\newcommand{\nen}{%
+  \begin{scope}
+    \clip (0,0) rectangle (3.6,3.0);
+    \foreach \r/\c in {2.1/8,1.55/16,1.05/26,0.6/40,0.28/58}
+      \fill[green!50!black, opacity=\c/100*0.55, rotate around={20:(2.4,1.9)}] (2.4,1.9) ellipse ({\r} and {0.68*\r});
+    \foreach \r in {2.1,1.55,1.05,0.6,0.28}
+      \draw[green!35!black, line width=0.25pt, rotate around={20:(2.4,1.9)}] (2.4,1.9) ellipse ({\r} and {0.68*\r});
+  \end{scope}
+  \draw[black, line width=0.5pt] (0,0) rectangle (3.6,3.0);}
+\begin{document}
+\begin{tikzpicture}
+\draw[panel] (0,11.55) rectangle (17.4,15.75);
+\draw[panel] (0,0) rectangle (8.3,11.2);
+\draw[panel] (8.6,0) rectangle (17.4,11.2);
+\node[ttl] at (8.7,15.45) {HYPERPARAMETER SEARCH WITH SHO};
+\node[ttl] at (4.15,10.85) {MODEL PRUNING};
+\node[ttl] at (13.0,10.85) {MODEL QUANTIZATION};
+
+\node[fK, minimum width=19mm, font=\footnotesize] (sp) at (1.25,13.45)
+  {\textbf{Search}\\\textbf{space}};
+\begin{scope}[shift={(2.85,12.55)}, scale=0.6]
+  \nen
+  \foreach \x/\y in {0.45/0.5, 0.7/2.5, 1.35/1.25, 3.2/0.45, 3.05/2.6} \node[cand] at (\x,\y) {};
+  \node[best] at (2.05,1.55) {};
+\end{scope}
+\begin{scope}[shift={(5.45,12.55)}, scale=0.6]
+  \nen
+  \node[best] at (2.05,1.55) {};
+  \node[cand] (s0) at (0.55,2.45) {};
+  \draw[mv, densely dotted] (s0) .. controls (1.2,3.0) and (2.9,2.6) .. (2.85,1.75) .. controls (2.8,1.1) and (1.7,0.95) .. (1.55,1.5);
+  \node[cand] at (1.55,1.5) {};
+  \node[cand] (d0) at (0.6,0.55) {};
+  \draw[mv, decorate, decoration={random steps, segment length=1mm, amplitude=0.5mm}] (d0) -- (1.3,0.8);
+  \node[cand] at (1.3,0.8) {};
+  \node[cand] (e0) at (3.2,0.45) {};
+  \draw[mv, decorate, decoration={random steps, segment length=1mm, amplitude=0.5mm}] (e0) -- (2.7,0.8);
+  \node[cand] at (2.7,0.8) {};
+\end{scope}
+\begin{scope}[shift={(8.05,12.55)}, scale=0.6]
+  \nen
+  \node[best] at (2.3,1.85) {};
+  \foreach \x/\y/\ex/\ey in {0.5/2.5/1.85/2.05, 0.8/0.6/1.95/1.5, 3.2/0.45/2.6/1.4, 3.15/2.7/2.6/2.15}{
+    \node[gone] at (\x,\y) {};
+    \draw[mv] (\x,\y) -- (\ex,\ey);
+    \node[cand] at (\ex,\ey) {};}
+\end{scope}
+\begin{scope}[shift={(10.65,12.55)}, scale=0.6]
+  \nen
+  \node[best] at (2.4,1.9) {};
+  \node[dad] (f1) at (2.0,2.25) {}; \node[mom] (m1) at (0.65,2.65) {};
+  \draw[densely dashed, black!60] (f1) -- (m1); \node[kid] at (1.6,2.37) {};
+  \node[dad] (f2) at (2.75,1.5) {}; \node[mom] (m2) at (3.25,0.4) {};
+  \draw[densely dashed, black!60] (f2) -- (m2); \node[kid] at (2.9,1.17) {};
+  \node[gone] at (0.55,0.5) {}; \node[font=\footnotesize, text=red!70!black] at (0.55,0.5) {$\times$};
+\end{scope}
+\node[mcap] at (3.93,12.5) {Initialization};
+\node[mcap] at (6.53,12.5) {Movement};
+\node[mcap] at (9.13,12.5) {Predation};
+\node[mcap] at (11.73,12.5) {Breeding, selection};
+\draw[arr, thick] (sp.east) -- (2.85,13.45);
+\foreach \x in {5.01,7.61,10.21} \draw[arr, thick] (\x,13.45) -- ++(0.44,0);
+\draw[arr] (11.73,14.35) -- (11.73,14.85) -- node[above, font=\scriptsize] {repeat for $G$ generations} (6.53,14.85) -- (6.53,14.35);
+\node[sm, font=\scriptsize] at (7.3,11.82) {each candidate is scored by one short training run};
+\node[fB, minimum width=19mm, font=\footnotesize] (ft0) at (14.5,13.45) {\textbf{Full}\\\textbf{training}};
+\draw[arr, thick] (12.81,13.45) -- (ft0.west);
+\mang{(16.55,13.55)}{}
+\node[sm, font=\footnotesize\bfseries, anchor=north] at (16.55,12.85) {YOLO26n-SHO};
+\draw[arr, thick] (ft0.east) -- (15.9,13.45);
+\draw[arr, line width=1.2pt] (16.55,12.45) -- (16.55,11.38) -- (4.15,11.38) -- (4.15,11.2);
+
+\draw[stp] (0.2,7.35) rectangle (8.1,10.45);
+\node[stt] at (0.2,10.45) {1. Sparsity training};
+\mang{(1.25,8.75)}{}
+\node[sm, anchor=north] at (1.25,7.98) {YOLO26n-SHO};
+\node[fB, minimum width=32mm, font=\footnotesize] (l1) at (4.15,8.75)
+  {\textbf{L1 penalty}\\on BN $\gamma$, $\beta$};
+\draw[arr, thick] (1.95,8.75) -- (l1.west);
+\begin{scope}[shift={(6.35,7.95)}]
+  \draw[->] (0,0) -- (1.3,0) node[right, font=\scriptsize, inner sep=1pt] {$|\gamma|$};
+  \draw[->] (0,0) -- (0,1.25);
+  \foreach \h [count=\k] in {1.05,0.55,0.28,0.16,0.12,0.1,0.13,0.09}
+    \fill[oO, draw=black!70, line width=0.2pt] ({(\k-1)*0.15+0.03},0) rectangle ++(0.12,\h);
+\end{scope}
+\node[sm, anchor=north] at (7.0,7.9) {many $\gamma$ near 0};
+\draw[arr, thick] (l1.east) -- (6.3,8.75);
+
+\draw[stp] (0.2,3.95) rectangle (8.1,7.1);
+\node[stt] at (0.2,7.1) {2. Channel pruning by global $|\gamma|$ threshold};
+\mang{(1.1,5.6)}{}
+\node[sm, anchor=north] at (1.1,4.83) {before pruning};
+\mang{(3.55,5.6)}{2,4}
+\node[sm, anchor=north] at (3.55,4.83) {after pruning};
+\draw[arr, thick] (1.85,5.6) -- (2.8,5.6);
+\node[fO, minimum width=27mm, font=\footnotesize] (k32) at (6.5,5.6)
+  {\textbf{Round channels to}\\\textbf{TensorRT block size}};
+\draw[arr, thick] (4.25,5.6) -- (k32.west);
+\node[sm, font=\scriptsize, text=black!75] at (4.15,4.2) {shortcut inputs and detection head are kept};
+
+\draw[stp] (0.2,0.2) rectangle (8.1,3.7);
+\node[stt] at (0.2,3.7) {3. Recovery};
+\node[fK, minimum width=17mm, font=\footnotesize] (pr) at (1.25,2.6) {\textbf{Prune}};
+\node[fY, minimum width=30mm, font=\footnotesize] (ft) at (4.1,2.6)
+  {\textbf{Fine-tuning}};
+\draw[arr, thick] (pr.east) -- (ft.west);
+\mang{(7.3,2.75)}{2,4}
+\node[sm, font=\footnotesize\bfseries, anchor=north] at (7.3,1.98) {Prune-FT};
+\draw[arr, thick] (ft.east) -- (6.6,2.6);
+\node[sm, font=\scriptsize, text=black!75] at (4.1,1.1) {early stopping on validation mAP50-95};
+
+\draw[arr, line width=1.2pt] (8.1,2.6) -- (8.45,2.6) -- (8.45,10.0) -- (8.8,10.0);
+
+\draw[stp] (8.8,7.35) rectangle (12.95,10.45);
+\node[stt] at (8.8,10.45) {1. Insert quantizers};
+\node[fB, minimum width=15mm, minimum height=6.5mm, font=\footnotesize] (cv) at (9.72,9.65) {Conv};
+\node[fO, minimum width=15mm, minimum height=13mm, font=\footnotesize] (op) at (9.72,8.65) {Split, Add\\Concat\\Upsample};
+\node[fK, minimum width=15mm, minimum height=6.5mm, font=\footnotesize] (at) at (9.72,7.7) {Attention};
+\draw[<-, thick, eGB] (cv.east) -- ++(0.22,0) node[right, sm, font=\scriptsize, text=black, inner sep=1pt] {per channel};
+\draw[<-, thick, oO!70!black] (op.east) -- ++(0.22,0) node[right, sm, font=\scriptsize, text=black, inner sep=1pt] {per tensor};
+\draw[<-, thick, black!50] (at.east) -- ++(0.22,0) node[right, sm, font=\scriptsize, text=black, inner sep=1pt] {kept in FP16};
+
+\draw[stp] (13.15,7.35) rectangle (17.2,10.45);
+\node[stt] at (13.15,10.45) {2. Calibration (MSE)};
+\node[fB, minimum width=34mm, minimum height=6mm, inner ysep=1.5pt, font=\footnotesize] (fw) at (15.17,9.72) {Forward pass on training images};
+\begin{scope}[shift={(13.6,8.05)}]
+  \draw[->] (0,0) -- (3.3,0);
+  \foreach \h [count=\k] in {0.08,0.16,0.3,0.5,0.75,0.95,1.0,0.85,0.6,0.38,0.22,0.12,0.07,0.04,0.03}
+    \fill[oG, draw=black!60, line width=0.2pt] ({(\k-1)*0.2+0.15},0) rectangle ++(0.16,\h*0.72);
+  \draw[red!70!black, densely dashed, thick] (0.15,0) -- (0.15,0.8) node[above, font=\scriptsize] {$-a$};
+  \draw[red!70!black, densely dashed, thick] (2.55,0) -- (2.55,0.8) node[above, font=\scriptsize] {$a$};
+\end{scope}
+\node[sm, font=\scriptsize] at (15.17,7.65) {minimum MSE};
+\draw[arr] (fw.south) -- (15.17,9.18);
+
+\draw[stp] (8.8,3.95) rectangle (17.2,7.1);
+\node[stt] at (8.8,7.1) {3. QAT};
+\node[fP, minimum width=30mm, font=\footnotesize] (fq) at (11.2,5.45) {\textbf{Fake quantization}};
+\node[sm] (wu) at (11.2,4.4) {weight update};
+\draw[arr] (fq.south) -- (wu.north);
+\draw[arr] (wu.west) -- (9.35,4.4) -- (9.35,5.45) -- (fq.west);
+\node[sm, align=left, anchor=west] at (13.1,5.4)
+  {freeze BN};
+
+\draw[stp] (8.8,0.2) rectangle (17.2,3.7);
+\node[stt] at (8.8,3.7) {4. Scale tying and export};
+\node[fY, minimum width=28mm, font=\footnotesize] (tie) at (10.55,1.85) {\textbf{Scale tying}};
+\node[fB, minimum width=22mm, font=\footnotesize] (onnx) at (13.3,1.85) {\textbf{ONNX Q/DQ}};
+\node[fG, minimum width=26mm, font=\footnotesize] (trt) at (15.85,1.85) {\textbf{TensorRT INT8}\\Jetson Orin Nano};
+\draw[arr, thick] (tie) -- (onnx); \draw[arr, thick] (onnx) -- (trt);
+
+\draw[arr, thick] (12.95,8.9) -- (13.15,8.9);
+\draw[arr, thick] (15.17,7.35) -- (15.17,7.1);
+\draw[arr, thick] (13.0,3.95) -- (13.0,3.7);
+\end{tikzpicture}
+\end{document}

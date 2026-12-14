@@ -1,0 +1,42 @@
+% Kiểu hình chung cho hai báo cáo và hai bộ slide NCKH. Bản gốc ở NCKH/_style/paper_style.tex, build.sh của mỗi đề tài chép sang.
+% Nét theo kiểu bài báo IEEE
+% Nền trắng, viền đen mảnh, tối đa hai màu nhấn nhạt, chữ Times, mũi tên nhỏ, đường gấp khúc vuông góc.
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc,fit,backgrounds,shapes.geometric}
+
+\definecolor{accA}{HTML}{B9D0EA}   % xanh nhạt: bước đề xuất / thành phần chính
+\definecolor{accB}{HTML}{F0A57A}   % cam nhạt: nhấn thứ hai (teacher, thiết bị)
+\definecolor{grp}{HTML}{7F7F7F}    % viền khung nhóm
+\definecolor{nhat}{HTML}{DCDCDC}   % xám rất nhạt: dữ liệu, đầu vào
+
+\tikzset{
+  every picture/.style={font=\small, line width=0.8pt, >={Stealth[length=5.6pt,width=4.6pt]}},
+  box/.style={draw=black, fill=white, rounded corners=1.5pt, align=center, line width=0.9pt,
+              minimum height=9mm, inner xsep=4pt, inner ysep=3pt},
+  boxA/.style={box, fill=accA},
+  boxB/.style={box, fill=accB},
+  boxG/.style={box, fill=nhat},
+  io/.style={box, fill=nhat, rounded corners=4.5mm},
+  dec/.style={draw=black, fill=white, diamond, aspect=2.6, align=center, inner sep=1pt},
+  grpbox/.style={draw=grp, fill=black!4, line width=0.7pt, rounded corners=4pt, inner sep=7pt},
+  grplab/.style={font=\footnotesize\bfseries\itshape, text=black!75, anchor=south west, inner sep=1.5pt},
+  arr/.style={->},
+  arrd/.style={->, densely dashed},
+  lab/.style={font=\footnotesize, inner sep=1.2pt},
+  sub/.style={font=\footnotesize, text=black!70},
+}
+% Hộp hai dòng: tên đậm + các dòng chú thích nhỏ (mọi dòng sau dòng đầu đều cỡ footnotesize)
+\usepackage{array}
+\newcommand{\bx}[2]{\begin{tabular}{@{}>{\footnotesize}c@{}}\normalsize\textbf{#1}\\[-1pt] #2\end{tabular}}
+% Bảng màu chuẩn bài báo: nền trắng, màu nhấn nhạt. Xanh cho phần mềm và AI, cam cho phần cứng điều khiển, xám cho thiết bị ngoài;
+% hồng, vàng, lục nhạt chỉ dùng khi cần phân biệt loại khối có chú giải. Khung nhóm luôn xám trung tính.
+\definecolor{eGB}{HTML}{1F5F99}\definecolor{oB}{HTML}{C5D8EE} \definecolor{oP}{HTML}{E3C8DE} \definecolor{oO}{HTML}{F7C9A6}
+\definecolor{oY}{HTML}{FFE08A} \definecolor{oG}{HTML}{C9E4B8} \definecolor{oK}{HTML}{DADADA}
+\colorlet{accA}{oB}\colorlet{accB}{oO}\colorlet{nhat}{oK}
+\tikzset{fB/.style={box, fill=oB}, fP/.style={box, fill=oP}, fO/.style={box, fill=oO},
+         fY/.style={box, fill=oY}, fG/.style={box, fill=oG}, fK/.style={box, fill=oK}, fW/.style={box},
+         gG/.style={grpbox, draw=black!55, fill=black!7}, gB/.style={grpbox, draw=black!55, fill=black!7},
+         gK/.style={grpbox, draw=black!55, fill=black!7}, gR/.style={grpbox, draw=red!70!black, fill=red!5}}

@@ -35,7 +35,7 @@ The task is detecting 9 classes of personal protective equipment on construction
 <p align="center">
   <img src="../../assets/readme/pipeline.png" width="100%" alt="Compression pipeline">
   <br>
-  <em>Compression pipeline: (a) two branches, (b) BatchNorm sparsity training, (c) global channel pruning, (d) accuracy recovery, (e) quantization and deployment.</em>
+  <em>Compression pipeline: SHO hyperparameter search, then pruning (sparsity training, global channel pruning, recovery) and INT8 quantization (quantizer insertion, MSE calibration, QAT, scale tying and export).</em>
 </p>
 
 ## Main Results
