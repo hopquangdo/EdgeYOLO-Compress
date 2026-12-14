@@ -44,12 +44,12 @@ The method behind each step is described in [`docs/method/`](docs/method/).
 
 ## Results
 
-PPE detection, YOLO26n, test set, TensorRT engines at batch 1 and 960 px. The FP32 reference is the same YOLO26n with SHO hyperparameters. mAP change is relative to that reference.
+PPE detection, YOLO26n, test set, TensorRT engines at batch 1 and 960 px. Original is YOLO26n with SHO hyperparameters in FP32. mAP change is relative to Original.
 
 | Engine | Latency (ms) | FPS | Engine size (MB) | mAP50 change |
 |---|---:|---:|---:|---:|
-| FP32 reference | 16.34 | 61.2 | 16.1 | – |
-| **INT8, this pipeline** | **6.86** | **145.9** | **11.3** | **−0.7 %** |
+| Original (FP32) | 16.34 | 61.2 | 16.1 | – |
+| **Ours (INT8)** | **6.86** | **145.9** | **11.3** | **−0.7 %** |
 | Gain | **2.4× faster** | **+138 %** | −30 % | |
 
 In the full DeepStream system the INT8 engine sustains 121.0 FPS with one camera and 17.9 FPS per camera with eight cameras, above the 15 FPS real-time target.
