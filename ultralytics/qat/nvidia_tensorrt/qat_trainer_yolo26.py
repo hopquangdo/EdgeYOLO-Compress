@@ -41,6 +41,21 @@ from .quant_ops_pruned_yolo26 import CALIB, input_desc, quant_module_change_prun
 # =============================================================================
 
 
+def _load_amax(model, src):
+    """Copy every quantizer ``_amax`` of ``src`` (a model or a state dict) into ``model``; return the count."""
+    sd = src.float().state_dict() if hasattr(src, "state_dict") else src
+    dev = next(model.parameters()).device
+    n = 0
+    for name, module in model.named_modules():
+        key = f"{name}._amax"
+        if isinstance(module, quant_nn.TensorQuantizer) and key in sd:
+            module._buffers.pop("_amax", None)
+            module.register_buffer("_amax", sd[key].detach().float().clone().to(dev))
+            n += 1
+    assert n > 0, "checkpoint has no quantizer _amax, cannot resume QAT"
+    return n
+
+
 def _set_quantizer_state(model, enable_quant: bool, enable_calib: bool):
     """Đặt trạng thái đồng nhất cho tất cả TensorQuantizer trong model.
 
@@ -268,7 +283,14 @@ class QATTrainerYolo26(DetectionTrainer):
         model = super().get_model(cfg=cfg, weights=weights, verbose=verbose, maskbndict=maskbndict)
         quant_module_change_pruned_yolo26(model)
 
-        if RANK in (-1, 0):
+        if getattr(self, "resume", False) and weights is not None:
+            # Resume: keep the quantizer scales of the checkpoint instead of calibrating again,
+            # so the run continues with the scales it was trained with
+            model.to(self.device)
+            n = _load_amax(model, weights)
+            LOGGER.info(colorstr("yellow", f"[QAT-Yolo26] Resume: loaded _amax of {n} quantizers, calibration skipped"))
+            _set_quantizer_state(model, enable_quant=True, enable_calib=False)
+        elif RANK in (-1, 0):
             model.to(self.device)
             self.model = model  # build_dataset() cần self.model.stride — xem docstring
             calib_bs = max(self.args.batch, 1) * 2 if isinstance(self.args.batch, int) and self.args.batch > 0 else 16
@@ -298,7 +320,8 @@ class QATTrainerYolo26(DetectionTrainer):
         hook + tắt AMP sau khi model/dataloader đã sẵn sàng — giảm rủi ro vỡ khi
         ultralytics đổi nội bộ ``BaseTrainer`` (PLAN_QAT.md mục 1.5).
         """
-        self.args.lr0 /= 100.0
+        if not getattr(self, "resume", False):  # on resume the checkpoint args already hold the divided lr0
+            self.args.lr0 /= 100.0
         # QAT không dùng sparsity regularization (BaseTrainer._do_train đọc self.sr).
         self.sr = 0.0
 

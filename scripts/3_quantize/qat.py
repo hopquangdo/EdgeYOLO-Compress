@@ -40,7 +40,8 @@ from ultralytics.qat.nvidia_tensorrt.qat_trainer_yolo26 import QATTrainerYolo26
 
 def parse_opt():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--checkpoint", type=str, required=True, help="pruned + finetuned/distilled checkpoint")
+    parser.add_argument("--checkpoint", type=str, default=None, help="pruned + finetuned/distilled checkpoint")
+    parser.add_argument("--resume", type=str, default=None, help="last.pt of an interrupted QAT run, continue it")
     parser.add_argument("--data", type=str, default="coco128.yaml")
     parser.add_argument("--epochs", type=int, default=20, help="QAT chỉ cần fine-tune nhẹ, không cần nhiều epoch")
     parser.add_argument("--batch", type=int, default=8)
@@ -64,6 +65,21 @@ def parse_opt():
 
 
 def main(opt):
+    if opt.resume:  # the run args come from the checkpoint; only calibration settings and runtime options are passed
+        YOLO(opt.resume).train(
+            trainer=QATTrainerYolo26,
+            resume=True,
+            calib_method=opt.calib_method,
+            calib_amax=opt.calib_amax,
+            calib_percentile=opt.calib_percentile,
+            calib_batches=opt.calib_batches,
+            recalib_every=opt.recalib_every,
+            patience=opt.patience,
+            workers=opt.workers,
+            device=opt.device,
+        )
+        return
+    assert opt.checkpoint, "--checkpoint or --resume is required"
     model = YOLO(opt.checkpoint)
     model.train(
         trainer=QATTrainerYolo26,
